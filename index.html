@@ -1,0 +1,3054 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>จัดการช่วงภาพหาย | Camera Web</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
+
+    :root {
+        --bg: #f5f7fb;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --surface-3: #f1f5f9;
+        --border: #e6ebf2;
+        --border-strong: #d7e0ea;
+        --text: #0f172a;
+        --text-2: #475569;
+        --muted: #7c8a9e;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --primary-soft: #eff6ff;
+        --green: #10b981;
+        --green-soft: #ecfdf5;
+        --red: #ef4444;
+        --red-soft: #fef2f2;
+        --amber: #f59e0b;
+        --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 18px 40px -24px rgba(15, 23, 42, 0.28);
+        --radius: 18px;
+        --radius-sm: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        color: var(--text);
+        font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        background:
+            radial-gradient(1100px 560px at 88% -12%, #e8f0ff 0%, rgba(232, 240, 255, 0) 58%),
+            radial-gradient(900px 520px at -8% 0%, #eefaf5 0%, rgba(238, 250, 245, 0) 52%),
+            var(--bg);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow-x: hidden;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    svg { display: block; }
+    [hidden] { display: none !important; }
+
+    button:focus-visible,
+    a:focus-visible,
+    [tabindex]:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    .icon { width: 18px; height: 18px; flex: none; }
+
+    /* ============================================================
+       Top bar
+       ============================================================ */
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(255, 255, 255, 0.86);
+        border-bottom: 1px solid var(--border);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+    }
+
+    .topbar-inner {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 13px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .brand-mark {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.65);
+        flex: none;
+    }
+
+    .brand-mark svg { width: 22px; height: 22px; }
+
+    .brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+    .brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+    .brand-sub { font-size: 11px; color: var(--muted); margin-top: 3px; white-space: nowrap; }
+
+    .top-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+
+    .select-control { position: relative; display: flex; align-items: center; min-width: 0; }
+
+    .select-control .lead-icon,
+    .select-control .chevron {
+        position: absolute;
+        color: var(--muted);
+        pointer-events: none;
+        width: 16px;
+        height: 16px;
+    }
+    .select-control .lead-icon { left: 12px; }
+    .select-control .chevron { right: 11px; width: 14px; height: 14px; }
+
+    .select-control select {
+        appearance: none;
+        -webkit-appearance: none;
+        height: 38px;
+        border: 1px solid var(--border-strong);
+        background: #fff;
+        color: var(--text);
+        border-radius: 999px;
+        padding: 0 34px 0 34px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        max-width: 235px;
+        box-shadow: 0 1px 1px rgba(15, 23, 42, 0.03);
+    }
+
+    .select-control select:hover { border-color: #c4d2e2; }
+
+    .date-chip,
+    .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 38px;
+        padding: 0 12px;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        font-size: 12px;
+        color: var(--text-2);
+        white-space: nowrap;
+    }
+
+    .date-chip svg { width: 15px; height: 15px; color: var(--muted); }
+
+    .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    }
+
+    .user {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-left: 11px;
+        border-left: 1px solid var(--border);
+        margin-left: 2px;
+    }
+
+    .avatar {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #e0e7ff;
+        color: #3730a3;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .user-name { font-size: 12px; font-weight: 600; color: var(--text-2); }
+
+    /* ============================================================
+       Page shell
+       ============================================================ */
+    .page {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 28px 24px 44px;
+    }
+
+    .page-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 24px;
+        margin-bottom: 22px;
+    }
+
+    .eyebrow {
+        margin: 0 0 7px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--primary);
+    }
+
+    h1 {
+        margin: 0;
+        font-size: clamp(24px, 2.7vw, 31px);
+        line-height: 1.2;
+        letter-spacing: -0.03em;
+        font-weight: 700;
+    }
+
+    .page-sub {
+        margin: 8px 0 0;
+        max-width: 680px;
+        font-size: 13.5px;
+        line-height: 1.65;
+        color: var(--text-2);
+    }
+
+    .legend {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 9px 13px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        font-size: 11.5px;
+        color: var(--text-2);
+        white-space: nowrap;
+    }
+
+    .legend span { display: inline-flex; align-items: center; gap: 7px; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: #22c55e; }
+    .dot-red { background: #f87171; }
+
+    .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 400px;
+        gap: 22px;
+        align-items: start;
+    }
+
+    .layout > * { min-width: 0; }
+
+    .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+    }
+
+    /* ============================================================
+       Player
+       ============================================================ */
+    .player-card { padding: 14px; min-width: 0; }
+
+    .player-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 1px 4px 12px;
+    }
+
+    .camera-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
+
+    .camera-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+        flex: none;
+        animation: soft-pulse 2.6s ease-out infinite;
+    }
+
+    @keyframes soft-pulse {
+        0%, 100% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.10); }
+        50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.02); }
+    }
+
+    .camera-identity strong {
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .quality-tag {
+        flex: none;
+        font-size: 10.5px;
+        font-weight: 600;
+        color: #64748b;
+        background: var(--surface-3);
+        border-radius: 7px;
+        padding: 4px 8px;
+        letter-spacing: 0.02em;
+    }
+
+    .video-frame {
+        position: relative;
+        isolation: isolate;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #0a111c;
+    }
+
+    #previewCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    .video-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(2, 6, 23, 0.42) 100%);
+    }
+
+    .video-hud {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 15px 16px;
+        pointer-events: none;
+        background: linear-gradient(to bottom, rgba(2, 6, 23, 0.46) 0%, rgba(2, 6, 23, 0) 23%, rgba(2, 6, 23, 0) 70%, rgba(2, 6, 23, 0.52) 100%);
+    }
+
+    .hud-top, .hud-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .hud-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: rgba(2, 6, 23, 0.48);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(6px);
+        color: #e2e8f0;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.10em;
+    }
+
+    .hud-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #60a5fa;
+        box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.16);
+    }
+
+    .hud-clock {
+        font-size: 12px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: #f8fafc;
+        background: rgba(2, 6, 23, 0.44);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        padding: 5px 9px;
+        border-radius: 8px;
+        backdrop-filter: blur(6px);
+        white-space: nowrap;
+    }
+
+    .hud-location {
+        font-size: 12px;
+        color: rgba(226, 232, 240, 0.82);
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud-fps {
+        font-size: 10.5px;
+        color: rgba(226, 232, 240, 0.70);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Missing footage overlay */
+    .missing-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(7, 12, 23, 0.70);
+        backdrop-filter: blur(9px);
+        -webkit-backdrop-filter: blur(9px);
+    }
+
+    .missing-panel {
+        width: 100%;
+        max-width: 355px;
+        text-align: center;
+        padding: 24px 22px 22px;
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+        animation: overlay-in 0.24s ease both;
+    }
+
+    @keyframes overlay-in {
+        from { opacity: 0; transform: translateY(8px) scale(0.99); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .missing-icon {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 12px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: rgba(251, 191, 36, 0.10);
+        border: 1px solid rgba(251, 191, 36, 0.28);
+        color: #fbbf24;
+    }
+
+    .missing-icon svg { width: 24px; height: 24px; }
+
+    .missing-kicker {
+        margin: 0;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: #fbbf24;
+    }
+
+    .missing-panel h3 {
+        margin: 6px 0 4px;
+        font-size: 19px;
+        line-height: 1.35;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.015em;
+    }
+
+    .missing-reason {
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: #cbd5e1;
+    }
+
+    .missing-range {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
+        color: #e2e8f0;
+        font-size: 11.5px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .missing-hint {
+        margin: 10px 0 0;
+        min-height: 17px;
+        font-size: 11px;
+        line-height: 1.5;
+        color: #94a3b8;
+    }
+
+    .btn-light {
+        margin-top: 15px;
+        height: 38px;
+        padding: 0 15px;
+        background: #ffffff;
+        color: #0f172a;
+        border: 1px solid #ffffff;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-light:hover { background: #f1f5f9; }
+    .btn-light:active { transform: translateY(1px); }
+    .btn-light svg { width: 15px; height: 15px; }
+
+    /* Controls */
+    .player-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 4px 4px;
+    }
+
+    .controls-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+
+    .ctrl-btn {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #edf2f7;
+        border-radius: 11px;
+        background: var(--surface-2);
+        color: #475569;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        flex: none;
+    }
+
+    .ctrl-btn:hover { background: #eef2f7; color: #0f172a; border-color: #e2e8f0; }
+
+    .ctrl-btn.ctrl-play {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        border-color: transparent;
+        background: var(--primary);
+        color: #ffffff;
+        box-shadow: 0 9px 18px -9px rgba(37, 99, 235, 0.65);
+    }
+
+    .ctrl-btn.ctrl-play:hover { background: var(--primary-hover); color: #ffffff; }
+
+    .ctrl-play .icon-play { display: block; }
+    .ctrl-play .icon-pause { display: none; }
+    .ctrl-play.is-playing .icon-play { display: none; }
+    .ctrl-play.is-playing .icon-pause { display: block; }
+
+    .ctrl-text {
+        width: auto;
+        padding: 0 10px;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .time-readout {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-left: 7px;
+        min-width: 0;
+    }
+
+    .time-display {
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+    }
+
+    .time-label {
+        font-size: 10px;
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    .speed-control {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+    }
+
+    .speed-control select {
+        height: 34px;
+        border: 1px solid var(--border-strong);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--text);
+        padding: 0 8px;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+    }
+
+    .speed-control select:focus { border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12); }
+
+    /* Timeline */
+    .timeline-block {
+        position: relative;
+        margin-top: 12px;
+        padding: 15px 14px 10px;
+        border: 1px solid #edf2f7;
+        border-radius: 14px;
+        background: var(--surface-2);
+    }
+
+    .timeline {
+        position: relative;
+        height: 36px;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        outline: none;
+    }
+
+    .tl-track {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 12px;
+        height: 11px;
+        border-radius: 999px;
+        background: #e8eef6;
+        overflow: hidden;
+    }
+
+    .tl-recorded {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #34d399 0%, #10b981 100%);
+        opacity: 0.92;
+    }
+
+    .tl-loss-layer { position: absolute; inset: 0; }
+
+    .tl-loss {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        min-width: 3px;
+        background: #f87171;
+        border-radius: 3px;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+
+    .tl-playhead {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        width: 2px;
+        background: #2563eb;
+        transform: translateX(-1px);
+        pointer-events: none;
+        z-index: 3;
+        border-radius: 2px;
+    }
+
+    .tl-playhead::after {
+        content: "";
+        position: absolute;
+        top: -4px;
+        left: 50%;
+        width: 12px;
+        height: 12px;
+        transform: translateX(-50%);
+        background: #ffffff;
+        border: 3px solid #2563eb;
+        border-radius: 50%;
+        box-shadow: 0 2px 7px rgba(37, 99, 235, 0.35);
+    }
+
+    .tl-tooltip {
+        position: absolute;
+        bottom: calc(100% + 6px);
+        transform: translateX(-50%);
+        z-index: 20;
+        padding: 6px 9px;
+        border-radius: 8px;
+        background: #0f172a;
+        color: #ffffff;
+        font-size: 10.5px;
+        line-height: 1.4;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.6);
+    }
+
+    .tl-tooltip span { color: #94a3b8; }
+
+    .tl-tooltip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 5px solid transparent;
+        border-top-color: #0f172a;
+    }
+
+    .tl-labels {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 9px;
+        font-size: 9.5px;
+        color: #94a3b8;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.01em;
+    }
+
+    .timeline-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 9px;
+        padding-top: 8px;
+        border-top: 1px solid #eef3f8;
+        font-size: 10.5px;
+        color: var(--muted);
+    }
+
+    .timeline-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 600;
+        color: #059669;
+    }
+
+    .timeline-status::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .timeline-status.is-loss { color: #dc2626; }
+
+    #timelineCount { font-variant-numeric: tabular-nums; }
+
+    /* ============================================================
+       Config card
+       ============================================================ */
+    .config-card {
+        position: sticky;
+        top: 84px;
+        padding: 20px;
+        max-height: calc(100vh - 104px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .config-card::-webkit-scrollbar { width: 8px; }
+    .config-card::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .config-card::-webkit-scrollbar-track { background: transparent; }
+
+    .card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .card-head h2 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+    }
+
+    .card-head p {
+        margin: 4px 0 0;
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: var(--muted);
+    }
+
+    .count-badge {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        height: 26px;
+        padding: 0 9px;
+        border-radius: 999px;
+        background: var(--primary-soft);
+        border: 1px solid #dbeafe;
+        color: #1d4ed8;
+        font-size: 11px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+        margin: 16px 0 14px;
+    }
+
+    .summary-item {
+        padding: 10px 12px;
+        border: 1px solid #edf2f7;
+        border-radius: 11px;
+        background: var(--surface-2);
+    }
+
+    .summary-item span {
+        display: block;
+        font-size: 10px;
+        color: var(--muted);
+        line-height: 1.3;
+    }
+
+    .summary-item strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 13px;
+        font-weight: 650;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .loss-form {
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface-2);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .loss-form.is-editing {
+        border-color: #93c5fd;
+        background: #f8fbff;
+        box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.22);
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+
+    .field { min-width: 0; }
+    .field + .field { margin-top: 10px; }
+    .form-row .field + .field { margin-top: 0; }
+
+    .field label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--text-2);
+        letter-spacing: 0.01em;
+    }
+
+    .field input,
+    .field select {
+        width: 100%;
+        height: 40px;
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: 9px;
+        background: #ffffff;
+        color: var(--text);
+        font-size: 12.5px;
+        font-variant-numeric: tabular-nums;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field select { font-variant-numeric: normal; cursor: pointer; }
+
+    .field input:focus,
+    .field select:focus {
+        border-color: #93c5fd;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    .form-error {
+        margin: 10px 0 0;
+        padding: 8px 10px;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 40px;
+        padding: 0 14px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 650;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        white-space: nowrap;
+    }
+
+    .btn svg { width: 16px; height: 16px; }
+
+    .btn-primary {
+        background: var(--primary);
+        color: #ffffff;
+        box-shadow: 0 8px 16px -10px rgba(37, 99, 235, 0.7);
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-ghost {
+        background: #ffffff;
+        border-color: var(--border-strong);
+        color: var(--text-2);
+    }
+
+    .btn-ghost:hover { background: #f8fafc; }
+
+    .btn-danger {
+        background: #ef4444;
+        color: #ffffff;
+        box-shadow: 0 8px 16px -10px rgba(239, 68, 68, 0.6);
+    }
+
+    .btn-danger:hover { background: #dc2626; }
+
+    .btn-block { flex: 1; }
+
+    .list-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 18px 0 8px;
+        font-size: 11px;
+        font-weight: 650;
+        color: var(--text-2);
+    }
+
+    .link-danger {
+        padding: 2px 0;
+        border: 0;
+        background: none;
+        color: #dc2626;
+        font-size: 10.5px;
+        font-weight: 600;
+        transition: color 0.15s ease;
+    }
+
+    .link-danger:hover { color: #b91c1c; text-decoration: underline; }
+
+    .loss-list { display: flex; flex-direction: column; gap: 7px; }
+
+    .loss-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 11px 11px 13px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #ffffff;
+        transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .loss-item:hover {
+        border-color: #dbe4ee;
+        background: #fbfdff;
+        box-shadow: 0 4px 12px -10px rgba(15, 23, 42, 0.25);
+    }
+
+    .loss-item.is-editing {
+        border-color: #93c5fd;
+        background: #f8fbff;
+        box-shadow: 0 0 0 3px rgba(147, 197, 253, 0.18);
+    }
+
+    .loss-main { min-width: 0; flex: 1; }
+
+    .loss-time {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12.5px;
+        font-weight: 650;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .loss-time .arrow { color: #94a3b8; font-weight: 400; }
+
+    .loss-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+    }
+
+    .reason-tag {
+        display: inline-block;
+        padding: 2px 6px;
+        border: 1px solid #fee2e2;
+        border-radius: 999px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: 9.5px;
+        line-height: 1.4;
+        white-space: nowrap;
+        max-width: 190px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .duration-tag {
+        font-size: 9.5px;
+        color: #94a3b8;
+        white-space: nowrap;
+    }
+
+    .loss-actions { display: flex; gap: 1px; flex: none; }
+
+    .icon-btn {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #94a3b8;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover { background: #f1f5f9; color: #334155; }
+    .icon-btn.danger:hover { background: #fef2f2; color: #dc2626; }
+    .icon-btn svg { width: 15px; height: 15px; }
+
+    .empty {
+        padding: 24px 16px;
+        text-align: center;
+        border: 1px dashed #dbe4ee;
+        border-radius: 12px;
+        background: #fbfdff;
+    }
+
+    .empty-icon {
+        width: 40px;
+        height: 40px;
+        margin: 0 auto 10px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--green-soft);
+        color: #059669;
+    }
+
+    .empty-icon svg { width: 20px; height: 20px; }
+
+    .empty h3 { margin: 0; font-size: 12px; font-weight: 650; }
+    .empty p { margin: 4px auto 0; max-width: 240px; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+
+    .config-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        margin-top: 14px;
+        font-size: 10px;
+        line-height: 1.5;
+        color: #94a3b8;
+    }
+
+    .config-note svg { width: 13px; height: 13px; margin-top: 1px; flex: none; }
+
+    /* ============================================================
+       Footer, toast, modal
+       ============================================================ */
+    .page-footer {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 0 24px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 10.5px;
+        color: #94a3b8;
+    }
+
+    .toast {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 110;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        max-width: min(360px, calc(100vw - 32px));
+        padding: 11px 14px 11px 11px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #ffffff;
+        box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.35);
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+        font-size: 12px;
+        color: var(--text);
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .toast-icon {
+        width: 26px;
+        height: 26px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--green-soft);
+        color: #059669;
+    }
+
+    .toast.error .toast-icon { background: var(--red-soft); color: #dc2626; }
+
+    .toast-icon svg { width: 15px; height: 15px; }
+
+    .modal {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(15, 23, 42, 0.42);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+
+    .modal-card {
+        width: 100%;
+        max-width: 380px;
+        padding: 22px;
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: 0 32px 70px -24px rgba(15, 23, 42, 0.45);
+        animation: overlay-in 0.2s ease both;
+    }
+
+    .modal-icon {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 13px;
+        border-radius: 12px;
+        background: var(--red-soft);
+        color: #dc2626;
+    }
+
+    .modal-icon svg { width: 21px; height: 21px; }
+
+    .modal-card h3 { margin: 0; font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; }
+    .modal-card p {
+        margin: 6px 0 0;
+        font-size: 12px;
+        line-height: 1.65;
+        color: var(--text-2);
+        white-space: pre-line;
+    }
+
+    .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 18px;
+    }
+
+    .modal-actions .btn { height: 38px; }
+
+    body.modal-open { overflow: hidden; }
+
+    /* ============================================================
+       Responsive
+       ============================================================ */
+    @media (max-width: 1080px) {
+        .layout { grid-template-columns: 1fr; }
+        .config-card {
+            position: static;
+            max-height: none;
+            overflow: visible;
+        }
+    }
+
+    @media (max-width: 860px) {
+        .date-chip, .status { display: none; }
+        .page-head { align-items: flex-start; flex-direction: column; gap: 13px; }
+        .legend { align-self: flex-start; }
+    }
+
+    @media (max-width: 720px) {
+        .topbar-inner { padding: 12px 16px; gap: 10px; }
+        .brand-mark { width: 38px; height: 38px; border-radius: 12px; }
+        .brand-name { font-size: 15px; }
+        .brand-sub { display: none; }
+        .user-name { display: none; }
+        .user { padding-left: 8px; }
+        .select-control select { max-width: 185px; height: 36px; font-size: 11.5px; }
+        .page { padding: 22px 16px 36px; }
+        .page-sub { font-size: 12.5px; }
+        .player-card { padding: 10px; }
+        .video-frame { border-radius: 12px; }
+        .video-hud { padding: 10px 11px; }
+        .hud-clock { font-size: 10px; padding: 4px 7px; }
+        .hud-pill { font-size: 8.5px; padding: 4px 8px; }
+        .hud-location { font-size: 10.5px; }
+        .hud-fps { display: none; }
+        .missing-panel { padding: 19px 15px 17px; max-width: 320px; }
+        .missing-panel h3 { font-size: 17px; }
+        .missing-reason { font-size: 11.5px; }
+        .missing-hint { font-size: 10px; }
+        .player-controls { flex-wrap: wrap; gap: 10px; padding: 10px 2px 2px; }
+        .time-display { font-size: 16px; }
+        .time-label { display: none; }
+        .timeline-block { padding: 13px 11px 9px; }
+        .config-card { padding: 16px; }
+        .page-footer { padding: 0 16px 22px; flex-direction: column; align-items: flex-start; gap: 4px; }
+        .toast { left: 16px; right: 16px; bottom: 16px; max-width: none; }
+        .legend { font-size: 10.5px; gap: 12px; padding: 8px 10px; }
+    }
+
+    @media (max-width: 640px) {
+        .missing-overlay { padding: 10px; }
+        .missing-panel { padding: 14px 14px 13px; max-width: 300px; }
+        .missing-icon { display: none; }
+        .missing-kicker { display: none; }
+        .missing-panel h3 { font-size: 15px; margin: 0 0 3px; }
+        .missing-reason { font-size: 10.5px; }
+        .missing-range { font-size: 10px; padding: 4px 8px; margin-top: 7px; }
+        .missing-hint { font-size: 9px; margin-top: 6px; min-height: 13px; }
+        .btn-light { height: 32px; margin-top: 9px; font-size: 11px; padding: 0 11px; }
+    }
+
+    @media (max-width: 560px) {
+        .user { display: none; }
+        .select-control select { max-width: 170px; }
+        .top-actions { gap: 7px; }
+    }
+
+    @media (max-width: 390px) {
+        .select-control select { max-width: 150px; }
+        .avatar { width: 30px; height: 30px; }
+        .ctrl-btn { width: 35px; height: 35px; border-radius: 10px; }
+        .ctrl-btn.ctrl-play { width: 39px; height: 39px; }
+        .ctrl-text { padding: 0 8px; }
+        .time-readout { margin-left: 3px; }
+        .form-row { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+        html { scroll-behavior: auto; }
+    }
+</style>
+</head>
+<body>
+
+<!-- SVG icon sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-camera" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="6" width="12" height="12" rx="2.5"/>
+            <path d="M15 10.5 20 8v8l-5-2.5"/>
+            <circle cx="9" cy="12" r="2.3"/>
+        </g>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="5" width="17" height="15" rx="2.5"/>
+            <path d="M8 3v4M16 3v4M3.5 10h17"/>
+        </g>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M8.5 5.8v12.4L19 12 8.5 5.8Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+        <rect x="7" y="5" width="3.5" height="14" rx="1.3" fill="currentColor"/>
+        <rect x="13.5" y="5" width="3.5" height="14" rx="1.3" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/>
+            <path d="M10 10.5v5.5M14 10.5v5.5"/>
+        </g>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+        </g>
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>
+            <circle cx="12" cy="12" r="3"/>
+        </g>
+    </symbol>
+    <symbol id="i-video-off" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 10.5 20 8v8l-5-2.5"/>
+            <path d="M3 3l18 18"/>
+            <path d="M11.5 6H6.5A2.5 2.5 0 0 0 4 8.5v7A2.5 2.5 0 0 0 6.5 18h7a2.5 2.5 0 0 0 2.5-2.5v-2"/>
+        </g>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3.5 21 20H3L12 3.5Z"/>
+            <path d="M12 9v5M12 17.2v.1"/>
+        </g>
+    </symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m8.3 12.1 2.5 2.5 4.9-5.2"/>
+        </g>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 10.5v5.5M12 7.4v.1"/>
+        </g>
+    </symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24">
+        <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3 5 6v5c0 4.5 3 7.6 7 9 4-1.4 7-4.5 7-9V6l-7-3Z"/>
+            <path d="m9 12 2 2 4-4"/>
+        </g>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+</svg>
+
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <div class="brand-mark">
+                <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">Camera Web</span>
+                <span class="brand-sub">ระบบจัดการภาพบันทึก</span>
+            </div>
+        </div>
+
+        <div class="top-actions">
+            <div class="select-control">
+                <svg class="lead-icon" aria-hidden="true"><use href="#i-camera"/></svg>
+                <select id="cameraSelect" aria-label="เลือกกล้อง">
+                    <option value="CAM-01">CAM-01 · ทางเดินหลัก</option>
+                    <option value="CAM-02">CAM-02 · ลานจอดรถ B1</option>
+                    <option value="CAM-03">CAM-03 · ประตูทางเข้า-ออก</option>
+                    <option value="CAM-04">CAM-04 · ห้องเซิร์ฟเวอร์</option>
+                </select>
+                <svg class="chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </div>
+
+            <span class="date-chip">
+                <svg aria-hidden="true"><use href="#i-calendar"/></svg>
+                <span id="dateLabel">วันนี้</span>
+            </span>
+
+            <span class="status"><span class="status-dot"></span>ออนไลน์</span>
+
+            <div class="user">
+                <div class="avatar" aria-hidden="true">A</div>
+                <span class="user-name">admin</span>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="page">
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">PLAYBACK · MISSING FOOTAGE</p>
+            <h1>จัดการช่วงภาพที่หายไป</h1>
+            <p class="page-sub">กำหนดช่วงเวลาที่ไม่มีไฟล์บันทึก ระบบจะแสดงบนไทม์ไลน์และหน้าจอเล่นย้อนหลังทันที</p>
+        </div>
+        <div class="legend" aria-label="คำอธิบายไทม์ไลน์">
+            <span><i class="dot dot-green"></i>ภาพปกติ</span>
+            <span><i class="dot dot-red"></i>ภาพหาย</span>
+        </div>
+    </div>
+
+    <div class="layout">
+        <section class="card player-card" aria-label="ตัวอย่างการเล่นย้อนหลัง">
+            <div class="player-topline">
+                <div class="camera-identity">
+                    <span class="camera-dot" aria-hidden="true"></span>
+                    <strong id="playerCameraName">CAM-01 · ทางเดินหลัก</strong>
+                </div>
+                <span class="quality-tag">HD 1080p</span>
+            </div>
+
+            <div class="video-frame" id="videoFrame">
+                <canvas id="previewCanvas" aria-label="ภาพตัวอย่างจากกล้อง"></canvas>
+                <div class="video-vignette"></div>
+
+                <div class="video-hud">
+                    <div class="hud-top">
+                        <span class="hud-pill"><span class="hud-dot"></span>PLAYBACK</span>
+                        <span class="hud-clock" id="hudClock">--</span>
+                    </div>
+                    <div class="hud-bottom">
+                        <span class="hud-location" id="hudLocation">--</span>
+                        <span class="hud-fps">15 fps</span>
+                    </div>
+                </div>
+
+                <div class="missing-overlay" id="missingOverlay" hidden>
+                    <div class="missing-panel">
+                        <div class="missing-icon">
+                            <svg aria-hidden="true"><use href="#i-video-off"/></svg>
+                        </div>
+                        <p class="missing-kicker">MISSING FOOTAGE</p>
+                        <h3>ไม่มีภาพในช่วงนี้</h3>
+                        <p class="missing-reason" id="missingReason">สัญญาณกล้องขาดหาย</p>
+                        <div class="missing-range" id="missingRange">00:00:00 – 00:00:00</div>
+                        <p class="missing-hint" id="missingHint">ภาพจะกลับมาปกติในอีกสักครู่</p>
+                        <button type="button" class="btn-light" id="skipMissingBtn">
+                            ข้ามไปช่วงถัดไป
+                            <svg aria-hidden="true"><use href="#i-arrow-right"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="player-controls">
+                <div class="controls-left">
+                    <button type="button" class="ctrl-btn ctrl-play is-playing" id="playBtn" aria-label="หยุดชั่วคราว">
+                        <svg class="icon icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+                        <svg class="icon icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+                    </button>
+                    <button type="button" class="ctrl-btn ctrl-text" id="backBtn" aria-label="ย้อนหลัง 10 วินาที">−10s</button>
+                    <button type="button" class="ctrl-btn ctrl-text" id="forwardBtn" aria-label="ไปข้างหน้า 10 วินาที">+10s</button>
+                    <div class="time-readout">
+                        <span class="time-display" id="timeDisplay">09:20:00</span>
+                        <span class="time-label">เวลาเล่น</span>
+                    </div>
+                </div>
+
+                <label class="speed-control">
+                    ความเร็ว
+                    <select id="speedSelect" aria-label="ความเร็วในการเล่น">
+                        <option value="1">1x</option>
+                        <option value="2">2x</option>
+                        <option value="4">4x</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="timeline-block">
+                <div class="timeline" id="timeline" role="slider" tabindex="0"
+                     aria-label="ไทม์ไลน์การเล่นย้อนหลัง" aria-valuemin="0" aria-valuemax="86399" aria-valuenow="33600">
+                    <div class="tl-track">
+                        <div class="tl-recorded"></div>
+                        <div class="tl-loss-layer" id="tlLoss"></div>
+                    </div>
+                    <div class="tl-playhead" id="tlPlayhead" style="left: 38.89%;"></div>
+                    <div class="tl-tooltip" id="tlTooltip" hidden></div>
+                </div>
+                <div class="tl-labels" aria-hidden="true">
+                    <span>00:00</span>
+                    <span>06:00</span>
+                    <span>12:00</span>
+                    <span>18:00</span>
+                    <span>24:00</span>
+                </div>
+                <div class="timeline-foot">
+                    <span class="timeline-status" id="timelineStatus">ภาพปกติ</span>
+                    <span id="timelineCount">ภาพหาย 2 ช่วง</span>
+                </div>
+            </div>
+        </section>
+
+        <aside class="card config-card" aria-label="ตั้งค่าช่วงภาพหาย">
+            <div class="card-head">
+                <div>
+                    <h2>ช่วงภาพหาย</h2>
+                    <p>ตั้งค่าช่วงที่ไม่มีไฟล์บันทึกของกล้องนี้</p>
+                </div>
+                <span class="count-badge" id="countBadge">2 ช่วง</span>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span>รวมเวลาที่หาย</span>
+                    <strong id="totalLost">55 นาที</strong>
+                </div>
+                <div class="summary-item">
+                    <span>กล้องที่แสดง</span>
+                    <strong id="summaryCamera">CAM-01</strong>
+                </div>
+            </div>
+
+            <form id="lossForm" class="loss-form" novalidate>
+                <div class="form-row">
+                    <div class="field">
+                        <label for="startInput">เริ่มต้น</label>
+                        <input type="time" id="startInput" step="1" value="10:15:00" required>
+                    </div>
+                    <div class="field">
+                        <label for="endInput">สิ้นสุด</label>
+                        <input type="time" id="endInput" step="1" value="10:45:00" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="reasonSelect">สาเหตุ</label>
+                    <select id="reasonSelect">
+                        <option value="no_signal">สัญญาณกล้องขาดหาย</option>
+                        <option value="hdd_error">ฮาร์ดดิสก์บันทึกผิดพลาด</option>
+                        <option value="power_loss">ไฟดับ / ระบบรีบูต</option>
+                        <option value="file_corrupt">ไฟล์วิดีโอเสียหาย</option>
+                        <option value="manual_delete">ถูกลบด้วยตนเอง</option>
+                    </select>
+                </div>
+
+                <p class="form-error" id="formError" hidden></p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-block" id="submitBtn">
+                        <svg id="submitIcon" aria-hidden="true"><use href="#i-plus" id="submitIconUse"/></svg>
+                        <span id="submitLabel">เพิ่มช่วงภาพหาย</span>
+                    </button>
+                    <button type="button" class="btn btn-ghost" id="cancelEditBtn" hidden>ยกเลิก</button>
+                </div>
+            </form>
+
+            <div class="list-head">
+                <span>รายการช่วงภาพหาย</span>
+                <button type="button" class="link-danger" id="clearAllBtn">ล้างทั้งหมด</button>
+            </div>
+
+            <div class="loss-list" id="lossList"></div>
+
+            <div class="empty" id="emptyState" hidden>
+                <div class="empty-icon">
+                    <svg aria-hidden="true"><use href="#i-shield-check"/></svg>
+                </div>
+                <h3>ยังไม่มีช่วงภาพหาย</h3>
+                <p>เพิ่มช่วงเวลาที่ไฟล์เสียหายหรือสัญญาณขาดหายได้จากแบบฟอร์มด้านบน</p>
+            </div>
+
+            <div class="config-note">
+                <svg aria-hidden="true"><use href="#i-info"/></svg>
+                <span>ข้อมูลช่วงภาพหายถูกบันทึกอัตโนมัติในเบราว์เซอร์นี้</span>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer class="page-footer">
+    <span>Camera Web · ระบบจัดการภาพบันทึก</span>
+    <span id="footerDate">--</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-icon">
+        <svg aria-hidden="true"><use id="toastIconUse" href="#i-check-circle"/></svg>
+    </span>
+    <span id="toastText"></span>
+</div>
+
+<div class="modal" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
+        <div class="modal-icon">
+            <svg aria-hidden="true"><use href="#i-trash"/></svg>
+        </div>
+        <h3 id="modalTitle">ลบช่วงภาพหาย?</h3>
+        <p id="modalText"></p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="modalCancel">ยกเลิก</button>
+            <button type="button" class="btn btn-danger" id="modalConfirm">ลบ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    'use strict';
+
+    /* ============================================================
+       Constants & data
+       ============================================================ */
+    const DAY = 86400;
+
+    const CAMERAS = {
+        'CAM-01': { name: 'ทางเดินหลัก', location: 'ชั้น 1 · อาคารหลัก', scene: 'hallway' },
+        'CAM-02': { name: 'ลานจอดรถ B1', location: 'ชั้น B1 · อาคารจอดรถ', scene: 'parking' },
+        'CAM-03': { name: 'ประตูทางเข้า-ออก', location: 'ด้านหน้า · Main Gate', scene: 'gate' },
+        'CAM-04': { name: 'ห้องเซิร์ฟเวอร์', location: 'ชั้น 2 · Server Room', scene: 'server' }
+    };
+    const CAMERA_IDS = Object.keys(CAMERAS);
+
+    const REASONS = {
+        no_signal: { label: 'สัญญาณกล้องขาดหาย' },
+        hdd_error: { label: 'ฮาร์ดดิสก์บันทึกผิดพลาด' },
+        power_loss: { label: 'ไฟดับ / ระบบรีบูต' },
+        file_corrupt: { label: 'ไฟล์วิดีโอเสียหาย' },
+        manual_delete: { label: 'ถูกลบด้วยตนเอง' }
+    };
+
+    const DEFAULT_PERIODS = {
+        'CAM-01': [
+            { id: 'd-c1-1', startSec: 9 * 3600 + 30 * 60, endSec: 9 * 3600 + 55 * 60, reasonId: 'no_signal' },
+            { id: 'd-c1-2', startSec: 13 * 3600 + 10 * 60, endSec: 13 * 3600 + 40 * 60, reasonId: 'hdd_error' }
+        ],
+        'CAM-02': [
+            { id: 'd-c2-1', startSec: 11 * 3600 + 15 * 60, endSec: 11 * 3600 + 40 * 60, reasonId: 'power_loss' }
+        ],
+        'CAM-03': [
+            { id: 'd-c3-1', startSec: 16 * 3600 + 5 * 60, endSec: 16 * 3600 + 12 * 60, reasonId: 'no_signal' }
+        ],
+        'CAM-04': [
+            { id: 'd-c4-1', startSec: 3 * 3600 + 20 * 60, endSec: 4 * 3600, reasonId: 'file_corrupt' }
+        ]
+    };
+
+    const STORAGE_KEY = 'cameraweb.missingFootage.v1';
+
+    const now = new Date();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const DATE_ISO = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const DATE_THAI = `${now.getDate()} ${THAI_MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+
+    /* ============================================================
+       State
+       ============================================================ */
+    const state = {
+        cameraId: 'CAM-01',
+        currentSec: 9 * 3600 + 20 * 60,
+        playing: true,
+        speed: 1,
+        editingId: null,
+        periodsByCamera: null,
+        confirmAction: null,
+        lastActiveId: undefined,
+        lastFrameTs: 0
+    };
+
+    /* ============================================================
+       DOM refs
+       ============================================================ */
+    const $ = (id) => document.getElementById(id);
+
+    const cameraSelect = $('cameraSelect');
+    const playerCameraName = $('playerCameraName');
+    const hudLocation = $('hudLocation');
+    const hudClock = $('hudClock');
+    const dateLabel = $('dateLabel');
+    const footerDate = $('footerDate');
+
+    const videoFrame = $('videoFrame');
+    const preview = $('previewCanvas');
+    const pctx = preview.getContext('2d');
+
+    const missingOverlay = $('missingOverlay');
+    const missingReason = $('missingReason');
+    const missingRange = $('missingRange');
+    const missingHint = $('missingHint');
+    const skipMissingBtn = $('skipMissingBtn');
+
+    const playBtn = $('playBtn');
+    const backBtn = $('backBtn');
+    const forwardBtn = $('forwardBtn');
+    const speedSelect = $('speedSelect');
+    const timeDisplay = $('timeDisplay');
+
+    const timeline = $('timeline');
+    const tlLoss = $('tlLoss');
+    const tlPlayhead = $('tlPlayhead');
+    const tlTooltip = $('tlTooltip');
+    const timelineStatus = $('timelineStatus');
+    const timelineCount = $('timelineCount');
+
+    const lossForm = $('lossForm');
+    const startInput = $('startInput');
+    const endInput = $('endInput');
+    const reasonSelect = $('reasonSelect');
+    const formError = $('formError');
+    const submitLabel = $('submitLabel');
+    const submitIconUse = $('submitIconUse');
+    const cancelEditBtn = $('cancelEditBtn');
+
+    const countBadge = $('countBadge');
+    const totalLost = $('totalLost');
+    const summaryCamera = $('summaryCamera');
+    const lossList = $('lossList');
+    const emptyState = $('emptyState');
+    const clearAllBtn = $('clearAllBtn');
+
+    const toastEl = $('toast');
+    const toastText = $('toastText');
+    const toastIconUse = $('toastIconUse');
+
+    const modal = $('modal');
+    const modalTitle = $('modalTitle');
+    const modalText = $('modalText');
+    const modalConfirm = $('modalConfirm');
+    const modalCancel = $('modalCancel');
+
+    /* ============================================================
+       Utilities
+       ============================================================ */
+    function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+
+    function formatTime(sec) {
+        const total = clamp(Math.floor(sec), 0, DAY - 1);
+        return `${pad2(Math.floor(total / 3600))}:${pad2(Math.floor((total % 3600) / 60))}:${pad2(total % 60)}`;
+    }
+
+    function formatInputTime(sec) {
+        const total = clamp(Math.floor(sec), 0, DAY - 1);
+        return `${pad2(Math.floor(total / 3600))}:${pad2(Math.floor((total % 3600) / 60))}:${pad2(total % 60)}`;
+    }
+
+    function parseTime(value) {
+        if (!value) return null;
+        const parts = value.split(':').map(Number);
+        if (parts.some((p) => !Number.isFinite(p))) return null;
+        const [h = 0, m = 0, s = 0] = parts;
+        if (h > 23 || m > 59 || s > 59) return null;
+        return h * 3600 + m * 60 + s;
+    }
+
+    function formatDuration(sec) {
+        const total = Math.max(0, Math.round(sec));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) return `${h} ชม. ${m} น.`;
+        if (m > 0) return s > 0 ? `${m} น. ${s} วิ` : `${m} นาที`;
+        return `${s} วินาที`;
+    }
+
+    function formatRemaining(sec) {
+        const total = Math.max(0, Math.ceil(sec));
+        if (total <= 1) return 'กำลังกลับเข้าสู่ภาพปกติ...';
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) return `${h} ชม. ${m} น.`;
+        if (m > 0) return `${m} นาที ${s} วินาที`;
+        return `${s} วินาที`;
+    }
+
+    function setText(el, text) {
+        if (el && el.textContent !== text) el.textContent = text;
+    }
+
+    function hash01(n) {
+        const x = Math.sin(n * 12.9898) * 43758.5453;
+        return x - Math.floor(x);
+    }
+
+    function makeId() {
+        return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function mixHex(a, b, t) {
+        const ar = parseInt(a.slice(1, 3), 16);
+        const ag = parseInt(a.slice(3, 5), 16);
+        const ab = parseInt(a.slice(5, 7), 16);
+        const br = parseInt(b.slice(1, 3), 16);
+        const bg = parseInt(b.slice(3, 5), 16);
+        const bb = parseInt(b.slice(5, 7), 16);
+        return `rgb(${Math.round(ar + (br - ar) * t)}, ${Math.round(ag + (bg - ag) * t)}, ${Math.round(ab + (bb - ab) * t)})`;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+    }
+
+    /* ============================================================
+       Persistence
+       ============================================================ */
+    function defaultsCopy() {
+        const out = {};
+        for (const camId of CAMERA_IDS) {
+            out[camId] = (DEFAULT_PERIODS[camId] || []).map((p) => ({ ...p }));
+        }
+        return out;
+    }
+
+    function normalizePeriods(raw) {
+        if (!Array.isArray(raw)) return null;
+        return raw
+            .filter((p) => p && Number.isFinite(p.startSec) && Number.isFinite(p.endSec))
+            .map((p) => {
+                const startSec = clamp(Math.floor(p.startSec), 0, DAY - 1);
+                const endSec = clamp(Math.floor(p.endSec), 0, DAY - 1);
+                const reasonId = REASONS[p.reasonId] ? p.reasonId : 'no_signal';
+                return { id: String(p.id || makeId()), startSec, endSec, reasonId };
+            })
+            .filter((p) => p.endSec > p.startSec)
+            .sort((a, b) => a.startSec - b.startSec);
+    }
+
+    function loadPeriods() {
+        const base = defaultsCopy();
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return base;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object') return base;
+            for (const camId of CAMERA_IDS) {
+                if (Array.isArray(parsed[camId])) {
+                    const normalized = normalizePeriods(parsed[camId]);
+                    if (normalized) base[camId] = normalized;
+                }
+            }
+        } catch (err) {
+            /* localStorage may be unavailable; keep defaults */
+        }
+        return base;
+    }
+
+    function savePeriods() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.periodsByCamera));
+        } catch (err) {
+            /* ignore write errors */
+        }
+    }
+
+    state.periodsByCamera = loadPeriods();
+
+    /* ============================================================
+       Data helpers
+       ============================================================ */
+    function getPeriods() {
+        return state.periodsByCamera[state.cameraId] || [];
+    }
+
+    function getActivePeriod(sec) {
+        return getPeriods().find((p) => sec >= p.startSec && sec < p.endSec) || null;
+    }
+
+    /* ============================================================
+       Render: list / summary / timeline
+       ============================================================ */
+    function renderList() {
+        const periods = getPeriods();
+        const count = periods.length;
+        const total = periods.reduce((sum, p) => sum + (p.endSec - p.startSec), 0);
+
+        setText(countBadge, `${count} ช่วง`);
+        setText(totalLost, count ? formatDuration(total) : '0 นาที');
+        setText(summaryCamera, state.cameraId);
+        clearAllBtn.hidden = count === 0;
+
+        const isEmpty = count === 0;
+        emptyState.hidden = !isEmpty;
+        lossList.hidden = isEmpty;
+
+        if (isEmpty) {
+            lossList.innerHTML = '';
+            return;
+        }
+
+        lossList.innerHTML = periods.map((p) => {
+            const reason = REASONS[p.reasonId] || REASONS.no_signal;
+            const editing = state.editingId === p.id;
+            return `
+                <article class="loss-item${editing ? ' is-editing' : ''}" data-id="${p.id}">
+                    <div class="loss-main">
+                        <div class="loss-time">${formatTime(p.startSec)}<span class="arrow">→</span>${formatTime(p.endSec)}</div>
+                        <div class="loss-meta">
+                            <span class="reason-tag" title="${reason.label}">${reason.label}</span>
+                            <span class="duration-tag">${formatDuration(p.endSec - p.startSec)}</span>
+                        </div>
+                    </div>
+                    <div class="loss-actions">
+                        <button type="button" class="icon-btn" data-action="view" title="ไปดูช่วงนี้" aria-label="ไปดูช่วงเวลานี้">
+                            <svg aria-hidden="true"><use href="#i-eye"/></svg>
+                        </button>
+                        <button type="button" class="icon-btn" data-action="edit" title="แก้ไข" aria-label="แก้ไขช่วงเวลานี้">
+                            <svg aria-hidden="true"><use href="#i-edit"/></svg>
+                        </button>
+                        <button type="button" class="icon-btn danger" data-action="delete" title="ลบ" aria-label="ลบช่วงเวลานี้">
+                            <svg aria-hidden="true"><use href="#i-trash"/></svg>
+                        </button>
+                    </div>
+                </article>
+            `;
+        }).join('');
+    }
+
+    function renderTimeline() {
+        const periods = getPeriods();
+        tlLoss.innerHTML = periods.map((p) => {
+            const left = (p.startSec / DAY) * 100;
+            const width = Math.max(0.35, ((p.endSec - p.startSec) / DAY) * 100);
+            const reason = REASONS[p.reasonId] || REASONS.no_signal;
+            return `<div class="tl-loss" style="left:${left}%;width:${width}%" title="${formatTime(p.startSec)} – ${formatTime(p.endSec)} · ${reason.label}"></div>`;
+        }).join('');
+
+        setText(timelineCount, periods.length ? `ภาพหาย ${periods.length} ช่วง` : 'ไม่มีช่วงภาพหาย');
+    }
+
+    /* ============================================================
+       Render: playback UI / overlay
+       ============================================================ */
+    function updatePlaybackUI() {
+        const display = formatTime(state.currentSec);
+        setText(timeDisplay, display);
+        setText(hudClock, `${DATE_ISO}  ${display}`);
+        tlPlayhead.style.left = `${(state.currentSec / DAY) * 100}%`;
+        timeline.setAttribute('aria-valuenow', String(Math.floor(state.currentSec)));
+
+        const active = getActivePeriod(state.currentSec);
+
+        if (active) {
+            if (state.lastActiveId !== active.id) {
+                state.lastActiveId = active.id;
+                missingOverlay.hidden = false;
+                const reason = REASONS[active.reasonId] || REASONS.no_signal;
+                setText(missingReason, reason.label);
+                setText(missingRange, `${formatTime(active.startSec)} – ${formatTime(active.endSec)}`);
+                setText(timelineStatus, 'อยู่ในช่วงภาพหาย');
+                timelineStatus.classList.add('is-loss');
+            }
+
+            const remaining = Math.max(0, active.endSec - state.currentSec);
+            setText(missingHint, state.playing
+                ? (remaining > 1 ? `ภาพจะกลับมาปกติในอีก ${formatRemaining(remaining)}` : 'กำลังกลับเข้าสู่ภาพปกติ...')
+                : 'หยุดอยู่ที่ช่วงภาพหาย — กดเล่นเพื่อไปต่อ');
+        } else {
+            if (state.lastActiveId !== null) {
+                state.lastActiveId = null;
+                missingOverlay.hidden = true;
+                setText(timelineStatus, 'ภาพปกติ');
+                timelineStatus.classList.remove('is-loss');
+            }
+        }
+    }
+
+    /* ============================================================
+       Render: all
+       ============================================================ */
+    function renderAll() {
+        const cam = CAMERAS[state.cameraId];
+        cameraSelect.value = state.cameraId;
+        setText(playerCameraName, `${state.cameraId} · ${cam.name}`);
+        setText(hudLocation, cam.location);
+        setText(summaryCamera, state.cameraId);
+        setText(dateLabel, DATE_THAI);
+        setText(footerDate, DATE_THAI);
+        document.title = `${state.cameraId} · จัดการช่วงภาพหาย | Camera Web`;
+
+        renderList();
+        renderTimeline();
+        state.lastActiveId = undefined;
+        updatePlaybackUI();
+    }
+
+    /* ============================================================
+       Form & editing
+       ============================================================ */
+    function showFormError(message) {
+        formError.textContent = message;
+        formError.hidden = false;
+    }
+
+    function hideFormError() {
+        formError.hidden = true;
+        formError.textContent = '';
+    }
+
+    function setSubmitMode(editing) {
+        if (editing) {
+            setText(submitLabel, 'บันทึกการแก้ไข');
+            submitIconUse.setAttribute('href', '#i-check-circle');
+            cancelEditBtn.hidden = false;
+            lossForm.classList.add('is-editing');
+        } else {
+            setText(submitLabel, 'เพิ่มช่วงภาพหาย');
+            submitIconUse.setAttribute('href', '#i-plus');
+            cancelEditBtn.hidden = true;
+            lossForm.classList.remove('is-editing');
+        }
+    }
+
+    function resetForm() {
+        state.editingId = null;
+        startInput.value = '10:15:00';
+        endInput.value = '10:45:00';
+        reasonSelect.value = 'no_signal';
+        setSubmitMode(false);
+        hideFormError();
+        renderList();
+    }
+
+    function startEdit(id) {
+        const period = getPeriods().find((p) => p.id === id);
+        if (!period) return;
+
+        state.editingId = id;
+        startInput.value = formatInputTime(period.startSec);
+        endInput.value = formatInputTime(period.endSec);
+        reasonSelect.value = period.reasonId;
+        setSubmitMode(true);
+        hideFormError();
+        renderList();
+
+        lossForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        startInput.focus({ preventScroll: true });
+    }
+
+    function handleSubmit(event) {
+        event.preventDefault();
+        hideFormError();
+
+        const startSec = parseTime(startInput.value);
+        const endSec = parseTime(endInput.value);
+
+        if (startSec === null || endSec === null) {
+            showFormError('กรุณาระบุเวลาเริ่มต้นและเวลาสิ้นสุดให้ครบถ้วน');
+            startInput.focus();
+            return;
+        }
+
+        if (endSec <= startSec) {
+            showFormError('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น');
+            endInput.focus();
+            return;
+        }
+
+        const periods = getPeriods();
+        const overlap = periods.find((p) => p.id !== state.editingId && startSec < p.endSec && endSec > p.startSec);
+        if (overlap) {
+            showFormError(`ช่วงเวลานี้ทับซ้อนกับ ${formatTime(overlap.startSec)} – ${formatTime(overlap.endSec)}`);
+            startInput.focus();
+            return;
+        }
+
+        const reasonId = REASONS[reasonSelect.value] ? reasonSelect.value : 'no_signal';
+
+        if (state.editingId) {
+            const period = periods.find((p) => p.id === state.editingId);
+            if (!period) {
+                resetForm();
+                return;
+            }
+            period.startSec = startSec;
+            period.endSec = endSec;
+            period.reasonId = reasonId;
+            toast('บันทึกการแก้ไขช่วงภาพหายแล้ว', 'success');
+        } else {
+            periods.push({ id: makeId(), startSec, endSec, reasonId });
+            toast(`เพิ่มช่วงภาพหาย ${formatTime(startSec)} – ${formatTime(endSec)} แล้ว`, 'success');
+        }
+
+        periods.sort((a, b) => a.startSec - b.startSec);
+        savePeriods();
+        resetForm();
+        renderTimeline();
+        state.lastActiveId = undefined;
+        updatePlaybackUI();
+    }
+
+    /* ============================================================
+       Delete / clear
+       ============================================================ */
+    function openModal({ title, text, confirmLabel, onConfirm }) {
+        modalTitle.textContent = title;
+        modalText.textContent = text;
+        modalConfirm.textContent = confirmLabel;
+        state.confirmAction = onConfirm;
+        modal.hidden = false;
+        document.body.classList.add('modal-open');
+        modalConfirm.focus();
+    }
+
+    function closeModal() {
+        modal.hidden = true;
+        document.body.classList.remove('modal-open');
+        state.confirmAction = null;
+    }
+
+    function requestDelete(id) {
+        const period = getPeriods().find((p) => p.id === id);
+        if (!period) return;
+        const reason = REASONS[period.reasonId] || REASONS.no_signal;
+
+        openModal({
+            title: 'ลบช่วงภาพหายนี้?',
+            text: `${formatTime(period.startSec)} – ${formatTime(period.endSec)}\n${reason.label}\n\nการลบไม่สามารถย้อนกลับได้`,
+            confirmLabel: 'ลบช่วงนี้',
+            onConfirm: () => {
+                const periods = getPeriods().filter((p) => p.id !== id);
+                state.periodsByCamera[state.cameraId] = periods;
+                if (state.editingId === id) resetForm();
+                savePeriods();
+                renderList();
+                renderTimeline();
+                state.lastActiveId = undefined;
+                updatePlaybackUI();
+                toast('ลบช่วงภาพหายแล้ว', 'success');
+            }
+        });
+    }
+
+    function requestClearAll() {
+        const periods = getPeriods();
+        if (!periods.length) return;
+
+        openModal({
+            title: 'ลบช่วงภาพหายทั้งหมด?',
+            text: `ลบทั้ง ${periods.length} ช่วงของ ${state.cameraId}\nการลบไม่สามารถย้อนกลับได้`,
+            confirmLabel: 'ลบทั้งหมด',
+            onConfirm: () => {
+                state.periodsByCamera[state.cameraId] = [];
+                resetForm();
+                savePeriods();
+                renderList();
+                renderTimeline();
+                state.lastActiveId = undefined;
+                updatePlaybackUI();
+                toast('ล้างรายการช่วงภาพหายทั้งหมดแล้ว', 'success');
+            }
+        });
+    }
+
+    /* ============================================================
+       Toast
+       ============================================================ */
+    let toastTimer = null;
+
+    function toast(message, type = 'success') {
+        setText(toastText, message);
+        toastIconUse.setAttribute('href', type === 'error' ? '#i-alert' : '#i-check-circle');
+        toastEl.classList.toggle('error', type === 'error');
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    /* ============================================================
+       Timeline interactions
+       ============================================================ */
+    let dragging = false;
+
+    function seekTo(sec) {
+        state.currentSec = clamp(sec, 0, DAY - 0.001);
+        updatePlaybackUI();
+    }
+
+    function seekFromClientX(clientX) {
+        const rect = timeline.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+        seekTo(ratio * DAY);
+    }
+
+    function showHover(clientX) {
+        const rect = timeline.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+        const sec = ratio * DAY;
+        const active = getActivePeriod(sec);
+        const label = active
+            ? `${formatTime(sec)} <span>· ${(REASONS[active.reasonId] || REASONS.no_signal).label}</span>`
+            : `${formatTime(sec)} <span>· ภาพปกติ</span>`;
+        tlTooltip.innerHTML = label;
+        tlTooltip.style.left = `${clamp(ratio * 100, 5, 95)}%`;
+        tlTooltip.hidden = false;
+    }
+
+    function hideHover() {
+        tlTooltip.hidden = true;
+    }
+
+    timeline.addEventListener('pointerdown', (event) => {
+        dragging = true;
+        try { timeline.setPointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+        seekFromClientX(event.clientX);
+        showHover(event.clientX);
+    });
+
+    timeline.addEventListener('pointermove', (event) => {
+        if (dragging) seekFromClientX(event.clientX);
+        showHover(event.clientX);
+    });
+
+    const endDrag = (event) => {
+        dragging = false;
+        try { timeline.releasePointerCapture(event.pointerId); } catch (err) { /* ignore */ }
+    };
+
+    timeline.addEventListener('pointerup', endDrag);
+    timeline.addEventListener('pointercancel', endDrag);
+    timeline.addEventListener('pointerleave', () => { if (!dragging) hideHover(); });
+    timeline.addEventListener('pointerenter', () => { if (!dragging) hideHover(); });
+
+    /* ============================================================
+       Player controls
+       ============================================================ */
+    function setPlaying(playing) {
+        state.playing = playing;
+        playBtn.classList.toggle('is-playing', playing);
+        playBtn.setAttribute('aria-label', playing ? 'หยุดชั่วคราว' : 'เล่น');
+        updatePlaybackUI();
+    }
+
+    function togglePlay() {
+        setPlaying(!state.playing);
+    }
+
+    function seekBy(delta) {
+        seekTo(state.currentSec + delta);
+    }
+
+    function jumpToNextPeriod() {
+        const active = getActivePeriod(state.currentSec);
+        if (active) {
+            const next = active.endSec >= DAY ? 0 : active.endSec + 1;
+            seekTo(next);
+            setPlaying(true);
+            return;
+        }
+
+        const next = getPeriods().find((p) => p.startSec > state.currentSec);
+        if (next) {
+            seekTo(next.startSec);
+            setPlaying(true);
+        } else {
+            toast('ไม่มีช่วงภาพหายถัดไปในวันนี้', 'error');
+        }
+    }
+
+    playBtn.addEventListener('click', togglePlay);
+    backBtn.addEventListener('click', () => seekBy(-10));
+    forwardBtn.addEventListener('click', () => seekBy(10));
+    skipMissingBtn.addEventListener('click', jumpToNextPeriod);
+
+    speedSelect.addEventListener('change', () => {
+        const value = Number(speedSelect.value);
+        state.speed = [1, 2, 4].includes(value) ? value : 1;
+    });
+
+    cameraSelect.addEventListener('change', () => {
+        if (!CAMERAS[cameraSelect.value]) return;
+        state.cameraId = cameraSelect.value;
+        state.editingId = null;
+        resetForm();
+        renderAll();
+    });
+
+    /* ============================================================
+       List actions
+       ============================================================ */
+    lossList.addEventListener('click', (event) => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        const item = button.closest('[data-id]');
+        if (!item) return;
+        const id = item.dataset.id;
+
+        if (button.dataset.action === 'view') {
+            const period = getPeriods().find((p) => p.id === id);
+            if (!period) return;
+            seekTo(period.startSec + 1);
+            setPlaying(true);
+            if (window.matchMedia('(max-width: 1080px)').matches) {
+                videoFrame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        } else if (button.dataset.action === 'edit') {
+            startEdit(id);
+        } else if (button.dataset.action === 'delete') {
+            requestDelete(id);
+        }
+    });
+
+    lossForm.addEventListener('submit', handleSubmit);
+    cancelEditBtn.addEventListener('click', resetForm);
+    clearAllBtn.addEventListener('click', requestClearAll);
+
+    [startInput, endInput, reasonSelect].forEach((el) => {
+        el.addEventListener('input', hideFormError);
+        el.addEventListener('change', hideFormError);
+    });
+
+    /* ============================================================
+       Modal events
+       ============================================================ */
+    modalConfirm.addEventListener('click', () => {
+        const action = state.confirmAction;
+        closeModal();
+        if (typeof action === 'function') action();
+    });
+
+    modalCancel.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal();
+    });
+
+    /* ============================================================
+       Keyboard
+       ============================================================ */
+    document.addEventListener('keydown', (event) => {
+        if (!modal.hidden) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeModal();
+            }
+            return;
+        }
+
+        const tag = (event.target.tagName || '').toLowerCase();
+        if (['input', 'select', 'textarea', 'button'].includes(tag)) return;
+
+        if (event.code === 'Space') {
+            event.preventDefault();
+            togglePlay();
+        } else if (event.code === 'ArrowLeft') {
+            event.preventDefault();
+            seekBy(-10);
+        } else if (event.code === 'ArrowRight') {
+            event.preventDefault();
+            seekBy(10);
+        } else if (event.code === 'Home') {
+            event.preventDefault();
+            seekTo(0);
+        } else if (event.code === 'End') {
+            event.preventDefault();
+            seekTo(DAY - 1);
+        }
+    });
+
+    /* ============================================================
+       Canvas rendering
+       ============================================================ */
+    let viewW = 0;
+    let viewH = 0;
+
+    function resizePreview() {
+        const rect = videoFrame.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = rect.width;
+        viewH = rect.height;
+
+        preview.width = Math.max(1, Math.round(rect.width * dpr));
+        preview.height = Math.max(1, Math.round(rect.height * dpr));
+        pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(resizePreview).observe(videoFrame);
+    }
+    window.addEventListener('resize', resizePreview);
+
+    function daylightAt(sec) {
+        const h = sec / 3600;
+        if (h < 5.5 || h > 19.5) return 0;
+        if (h < 7) return (h - 5.5) / 1.5;
+        if (h < 17.5) return 1;
+        return Math.max(0, 1 - (h - 17.5) / 2);
+    }
+
+    function drawPerson(ctx, x, footY, height, phase) {
+        const hip = footY - height * 0.42;
+        const shoulder = hip - height * 0.24;
+        const headR = height * 0.085;
+        const swing = Math.sin(phase);
+
+        ctx.save();
+
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath();
+        ctx.ellipse(x, footY + 1, height * 0.16, height * 0.032, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(203,213,225,0.58)';
+        ctx.lineWidth = Math.max(1.5, height * 0.055);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x, hip);
+        ctx.lineTo(x + swing * height * 0.085, footY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, hip);
+        ctx.lineTo(x - swing * height * 0.085, footY);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(226,232,240,0.64)';
+        roundRect(ctx, x - height * 0.075, shoulder, height * 0.15, hip - shoulder + height * 0.03, height * 0.03);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(203,213,225,0.46)';
+        ctx.lineWidth = Math.max(1.2, height * 0.042);
+        ctx.beginPath();
+        ctx.moveTo(x - height * 0.07, shoulder + height * 0.03);
+        ctx.lineTo(x - height * 0.10 - swing * height * 0.035, hip - height * 0.02);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + height * 0.07, shoulder + height * 0.03);
+        ctx.lineTo(x + height * 0.10 + swing * height * 0.035, hip - height * 0.02);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(241,245,249,0.72)';
+        ctx.beginPath();
+        ctx.arc(x, shoulder - headR * 0.75, headR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawCar(ctx, x, y, w, h, lightsOn) {
+        ctx.save();
+
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, y + h * 0.95, w * 0.55, h * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const body = ctx.createLinearGradient(0, y, 0, y + h);
+        body.addColorStop(0, '#4b5a6b');
+        body.addColorStop(0.55, '#2d3a48');
+        body.addColorStop(1, '#1a2430');
+        ctx.fillStyle = body;
+        roundRect(ctx, x, y + h * 0.30, w, h * 0.55, h * 0.12);
+        ctx.fill();
+
+        ctx.fillStyle = '#263341';
+        roundRect(ctx, x + w * 0.18, y, w * 0.64, h * 0.54, h * 0.10);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(147,197,253,0.16)';
+        roundRect(ctx, x + w * 0.23, y + h * 0.07, w * 0.24, h * 0.28, 3);
+        ctx.fill();
+        roundRect(ctx, x + w * 0.53, y + h * 0.07, w * 0.24, h * 0.28, 3);
+        ctx.fill();
+
+        ctx.fillStyle = '#070b10';
+        ctx.beginPath();
+        ctx.arc(x + w * 0.22, y + h * 0.86, h * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x + w * 0.80, y + h * 0.86, h * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.06, y + h * 0.40);
+        ctx.lineTo(x + w * 0.94, y + h * 0.40);
+        ctx.stroke();
+
+        if (lightsOn) {
+            ctx.fillStyle = 'rgba(255,248,220,0.92)';
+            ctx.fillRect(x + w * 0.90, y + h * 0.42, w * 0.022, h * 0.05);
+            ctx.fillRect(x + w * 0.08, y + h * 0.42, w * 0.022, h * 0.05);
+        }
+
+        ctx.restore();
+    }
+
+    function drawHallway(ctx, w, h, t) {
+        let g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#1c2c3f');
+        g.addColorStop(0.55, '#0f1b29');
+        g.addColorStop(1, '#070d15');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#0b1622';
+        ctx.fillRect(w * 0.32, h * 0.25, w * 0.36, h * 0.37);
+
+        g = ctx.createLinearGradient(0, h * 0.60, 0, h);
+        g.addColorStop(0, '#152437');
+        g.addColorStop(1, '#080f18');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.32, h * 0.62);
+        ctx.lineTo(w * 0.68, h * 0.62);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#1a2c3f';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w * 0.32, h * 0.25);
+        ctx.lineTo(w * 0.32, h * 0.62);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#152637';
+        ctx.beginPath();
+        ctx.moveTo(w, 0);
+        ctx.lineTo(w * 0.68, h * 0.25);
+        ctx.lineTo(w * 0.68, h * 0.62);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        g = ctx.createLinearGradient(0, 0, 0, h * 0.25);
+        g.addColorStop(0, '#294159');
+        g.addColorStop(1, '#182839');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(w * 0.68, h * 0.25);
+        ctx.lineTo(w * 0.32, h * 0.25);
+        ctx.closePath();
+        ctx.fill();
+
+        // ตะเข็บผนังและบัวเชิงผนัง
+        ctx.strokeStyle = 'rgba(148,197,253,0.08)';
+        ctx.lineWidth = 1;
+        [0.30, 0.55, 0.78].forEach((t) => {
+            ctx.beginPath();
+            ctx.moveTo(w * 0.32 * t, h * 0.25 * t);
+            ctx.lineTo(w * 0.32 * t, h + (h * 0.62 - h) * t);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(w - w * 0.32 * t, h * 0.25 * t);
+            ctx.lineTo(w - w * 0.32 * t, h + (h * 0.62 - h) * t);
+            ctx.stroke();
+        });
+
+        ctx.strokeStyle = 'rgba(148,197,253,0.10)';
+        ctx.beginPath();
+        ctx.moveTo(0, h * 0.67);
+        ctx.lineTo(w * 0.32, h * 0.25 + (h * 0.62 - h * 0.25) * 0.67);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(w, h * 0.67);
+        ctx.lineTo(w * 0.68, h * 0.25 + (h * 0.62 - h * 0.25) * 0.67);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(191,219,254,0.13)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(w * 0.32, h * 0.62);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(w, h);
+        ctx.lineTo(w * 0.68, h * 0.62);
+        ctx.stroke();
+        ctx.lineWidth = 1;
+
+        // ตะเข็บเพดาน
+        ctx.strokeStyle = 'rgba(191,219,254,0.05)';
+        for (let i = 1; i < 4; i++) {
+            const f = i / 4;
+            ctx.beginPath();
+            ctx.moveTo(w * f, 0);
+            ctx.lineTo(w * 0.32 + w * 0.36 * f, h * 0.25);
+            ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(w * 0.32, h * 0.62);
+        ctx.lineTo(w * 0.68, h * 0.62);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(147,197,253,0.10)';
+        ctx.lineWidth = 1;
+        for (let i = -6; i <= 6; i++) {
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5, h * 0.46);
+            ctx.lineTo(w * 0.5 + i * w * 0.13, h);
+            ctx.stroke();
+        }
+        for (let k = 1; k <= 6; k++) {
+            const y = h * 0.62 + Math.pow(k / 6, 1.8) * (h - h * 0.62);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = '#07111b';
+        ctx.fillRect(w * 0.445, h * 0.39, w * 0.11, h * 0.25);
+        ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+        ctx.strokeRect(w * 0.445, h * 0.39, w * 0.11, h * 0.25);
+        ctx.fillStyle = 'rgba(148,163,184,0.30)';
+        ctx.fillRect(w * 0.452, h * 0.55, w * 0.028, h * 0.012);
+
+        ctx.fillStyle = '#0f2b23';
+        ctx.fillRect(w * 0.468, h * 0.345, w * 0.064, h * 0.028);
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 9px "Noto Sans Thai", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('EXIT', w * 0.5, h * 0.365);
+        ctx.textAlign = 'left';
+
+        const lights = [
+            { y: h * 0.11, s: w * 0.075 },
+            { y: h * 0.205, s: w * 0.045 },
+            { y: h * 0.28, s: w * 0.026 }
+        ];
+        lights.forEach(({ y, s }) => {
+            const glow = ctx.createRadialGradient(w * 0.5, y, 0, w * 0.5, y, s * 2.8);
+            glow.addColorStop(0, 'rgba(191,219,254,0.18)');
+            glow.addColorStop(1, 'rgba(191,219,254,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.ellipse(w * 0.5, y, s * 2.8, s * 0.75, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(5,11,19,0.92)';
+            roundRect(ctx, w * 0.5 - s - 3, y - 5, s * 2 + 6, 10, 4);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148,197,253,0.10)';
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(226,240,255,0.92)';
+            roundRect(ctx, w * 0.5 - s, y - 2, s * 2, 4, 2);
+            ctx.fill();
+        });
+
+        const cycle = (t + 20) % 80;
+        if (cycle > 12 && cycle < 62) {
+            const p = (cycle - 12) / 50;
+            const x = w * (0.20 + p * 0.60);
+            const footY = h * 0.84;
+            const height = h * (0.32 + Math.sin(p * Math.PI) * 0.02);
+            drawPerson(ctx, x, footY, height, t * 6.5);
+        }
+    }
+
+    function drawParking(ctx, w, h, t) {
+        let g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#0d1622');
+        g.addColorStop(0.55, '#0a121c');
+        g.addColorStop(1, '#060b12');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#0c1520';
+        ctx.fillRect(0, h * 0.32, w, h * 0.20);
+
+        g = ctx.createLinearGradient(0, h * 0.50, 0, h);
+        g.addColorStop(0, '#16222f');
+        g.addColorStop(1, '#080e16');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, h * 0.50, w, h * 0.50);
+
+        ctx.strokeStyle = 'rgba(245,158,11,0.14)';
+        ctx.lineWidth = Math.max(2, w * 0.004);
+        const vpx = w * 0.5;
+        const vpy = h * 0.42;
+        for (let i = -4; i <= 4; i++) {
+            ctx.beginPath();
+            ctx.moveTo(vpx + i * w * 0.035, vpy);
+            ctx.lineTo(vpx + i * w * 0.24, h);
+            ctx.stroke();
+        }
+
+        const pillars = [
+            { x: w * 0.07, ww: w * 0.10, top: h * 0.05, bot: h * 0.94 },
+            { x: w * 0.45, ww: w * 0.075, top: h * 0.12, bot: h * 0.86 },
+            { x: w * 0.83, ww: w * 0.085, top: h * 0.08, bot: h * 0.91 }
+        ];
+        pillars.forEach((p) => {
+            const pg = ctx.createLinearGradient(p.x, 0, p.x + p.ww, 0);
+            pg.addColorStop(0, '#1d2a39');
+            pg.addColorStop(0.5, '#263545');
+            pg.addColorStop(1, '#172330');
+            ctx.fillStyle = pg;
+            ctx.fillRect(p.x, p.top, p.ww, p.bot - p.top);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(p.x, p.bot - h * 0.10, p.ww, h * 0.10);
+            ctx.clip();
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(p.x, p.bot - h * 0.10, p.ww, h * 0.10);
+            ctx.fillStyle = '#121a23';
+            for (let s = -h * 0.1; s < p.ww + h * 0.1; s += w * 0.022) {
+                ctx.beginPath();
+                ctx.moveTo(p.x + s, p.bot);
+                ctx.lineTo(p.x + s + w * 0.011, p.bot);
+                ctx.lineTo(p.x + s + w * 0.011 + h * 0.1, p.bot - h * 0.10);
+                ctx.lineTo(p.x + s + h * 0.1, p.bot - h * 0.10);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        });
+
+        [0.22, 0.55, 0.88].forEach((fx) => {
+            const lx = w * fx;
+            const ly = h * 0.10;
+            const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, h * 0.30);
+            glow.addColorStop(0, 'rgba(203,213,225,0.14)');
+            glow.addColorStop(1, 'rgba(203,213,225,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.ellipse(lx, ly, h * 0.30, h * 0.42, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(226,240,255,0.82)';
+            roundRect(ctx, lx - w * 0.03, ly - 2, w * 0.06, 4, 2);
+            ctx.fill();
+        });
+
+        ctx.fillStyle = '#0f1722';
+        ctx.fillRect(w * 0.435, h * 0.335, w * 0.13, h * 0.07);
+        ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+        ctx.strokeRect(w * 0.435, h * 0.335, w * 0.13, h * 0.07);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 12px "Noto Sans Thai", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('B1', w * 0.5, h * 0.385);
+        ctx.textAlign = 'left';
+
+        drawCar(ctx, w * 0.56, h * 0.58, w * 0.27, h * 0.16, false);
+
+        const cycle = (t + 30) % 85;
+        if (cycle > 55 && cycle < 72) {
+            const p = (cycle - 55) / 17;
+            const x = w * (0.82 - p * 0.32);
+            drawPerson(ctx, x, h * 0.86, h * 0.30, t * 6.2);
+        }
+    }
+
+    function drawGate(ctx, w, h, t) {
+        const day = daylightAt(t);
+        const skyTop = mixHex('#071525', '#4f8fce', day);
+        const skyBot = mixHex('#0d2136', '#a9cbe8', day);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+        sky.addColorStop(0, skyTop);
+        sky.addColorStop(1, skyBot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h * 0.62);
+
+        if (day > 0.2) {
+            const sun = ctx.createRadialGradient(w * 0.72, h * 0.22, 0, w * 0.72, h * 0.22, w * 0.28);
+            sun.addColorStop(0, `rgba(255,244,214,${0.26 * day})`);
+            sun.addColorStop(1, 'rgba(255,244,214,0)');
+            ctx.fillStyle = sun;
+            ctx.fillRect(0, 0, w, h * 0.62);
+        }
+
+        ctx.fillStyle = mixHex('#0a1520', '#41586e', day * 0.6);
+        for (let i = 0; i < 8; i++) {
+            const bw = w * (0.05 + hash01(i * 3.3) * 0.05);
+            const bh = h * (0.04 + hash01(i * 7.1) * 0.09);
+            ctx.fillRect(w * 0.02 + i * w * 0.12, h * 0.53 - bh, bw, bh);
+        }
+
+        ctx.fillStyle = mixHex('#0d1b16', '#2f4a35', day * 0.7);
+        for (let i = 0; i < 7; i++) {
+            const tx = w * (0.04 + i * 0.14);
+            ctx.beginPath();
+            ctx.arc(tx, h * 0.48, h * 0.055, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(tx - 1.5, h * 0.51, 3, h * 0.04);
+        }
+
+        ctx.fillStyle = mixHex('#0a141d', '#2a3742', day * 0.5);
+        ctx.fillRect(0, h * 0.58, w, h * 0.42);
+
+        ctx.fillStyle = mixHex('#0b131b', '#1b252d', day * 0.45);
+        ctx.fillRect(0, h * 0.64, w, h * 0.36);
+
+        ctx.fillStyle = `rgba(230,230,220,${0.14 + day * 0.30})`;
+        let dashY = h * 0.675;
+        for (let i = 0; i < 8; i++) {
+            const len = h * (0.008 + i * 0.0035);
+            ctx.fillRect(w * 0.5 - 1.5, dashY, 3, len);
+            dashY += len * 2.3;
+        }
+
+        ctx.fillStyle = '#16232f';
+        ctx.fillRect(w * 0.03, h * 0.36, w * 0.15, h * 0.27);
+        ctx.fillStyle = '#1d2c3a';
+        ctx.fillRect(w * 0.02, h * 0.34, w * 0.17, h * 0.03);
+
+        const winGlow = ctx.createLinearGradient(0, h * 0.41, 0, h * 0.53);
+        winGlow.addColorStop(0, `rgba(253,224,150,${0.52 + (1 - day) * 0.28})`);
+        winGlow.addColorStop(1, 'rgba(180,140,70,0.55)');
+        ctx.fillStyle = winGlow;
+        ctx.fillRect(w * 0.048, h * 0.41, w * 0.105, h * 0.12);
+        ctx.strokeStyle = 'rgba(10,16,22,0.85)';
+        ctx.strokeRect(w * 0.048, h * 0.41, w * 0.105, h * 0.12);
+
+        ctx.fillStyle = '#121b24';
+        ctx.fillRect(w * 0.195, h * 0.55, w * 0.03, h * 0.16);
+        for (let i = 0; i < 8; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#f8fafc';
+            ctx.fillRect(w * 0.225 + i * w * 0.052, h * 0.555, w * 0.052, h * 0.018);
+        }
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.30)';
+        ctx.lineWidth = 1;
+        for (let x = w * 0.72; x < w; x += 7) {
+            ctx.beginPath();
+            ctx.moveTo(x, h * 0.52);
+            ctx.lineTo(x, h * 0.64);
+            ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(w * 0.72, h * 0.52);
+        ctx.lineTo(w, h * 0.52);
+        ctx.stroke();
+
+        ctx.fillStyle = '#111c26';
+        ctx.fillRect(w * 0.90, h * 0.22, 4, h * 0.39);
+        ctx.fillRect(w * 0.90, h * 0.22, w * 0.055, 4);
+
+        if (day < 0.5) {
+            const lampGlow = ctx.createRadialGradient(w * 0.952, h * 0.245, 0, w * 0.952, h * 0.245, w * 0.18);
+            lampGlow.addColorStop(0, `rgba(255,236,180,${0.35 * (1 - day)})`);
+            lampGlow.addColorStop(1, 'rgba(255,236,180,0)');
+            ctx.fillStyle = lampGlow;
+            ctx.beginPath();
+            ctx.ellipse(w * 0.952, h * 0.245, w * 0.18, h * 0.11, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        const carCycle = (t + 40) % 95;
+        if (carCycle > 66 && carCycle < 80) {
+            const p = (carCycle - 66) / 14;
+            const carX = w * (-0.28 + p * 1.52);
+            drawCar(ctx, carX, h * 0.70, w * 0.22, h * 0.12, day < 0.5);
+        }
+    }
+
+    function drawServer(ctx, w, h, t) {
+        let g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#071019');
+        g.addColorStop(0.6, '#0a1520');
+        g.addColorStop(1, '#0c1824');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(96,165,250,0.10)';
+        ctx.lineWidth = 1;
+        const vpx = w * 0.5;
+        const vpy = h * 0.56;
+        for (let i = -7; i <= 7; i++) {
+            ctx.beginPath();
+            ctx.moveTo(vpx, vpy);
+            ctx.lineTo(vpx + i * w * 0.13, h);
+            ctx.stroke();
+        }
+        for (let k = 1; k <= 5; k++) {
+            const y = vpy + Math.pow(k / 5, 1.7) * (h - vpy);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+        }
+
+        const racks = [
+            { x: w * 0.13, y: h * 0.30, ww: w * 0.15, hh: h * 0.52 },
+            { x: w * 0.33, y: h * 0.30, ww: w * 0.15, hh: h * 0.52 },
+            { x: w * 0.53, y: h * 0.30, ww: w * 0.15, hh: h * 0.52 }
+        ];
+
+        racks.forEach((r, ri) => {
+            ctx.fillStyle = '#0c1621';
+            ctx.fillRect(r.x - 4, r.y - 5, r.ww + 8, r.hh + 10);
+            ctx.strokeStyle = 'rgba(96,165,250,0.18)';
+            ctx.strokeRect(r.x - 4, r.y - 5, r.ww + 8, r.hh + 10);
+
+            ctx.fillStyle = '#0e1a26';
+            ctx.fillRect(r.x, r.y, r.ww, r.hh);
+
+            for (let row = 0; row < 8; row++) {
+                const yy = r.y + r.hh * (0.06 + row * 0.115);
+                ctx.fillStyle = row % 2 === 0 ? '#122131' : '#0f1b29';
+                ctx.fillRect(r.x + 5, yy, r.ww - 10, r.hh * 0.075);
+
+                for (let col = 0; col < 3; col++) {
+                    const seed = Math.floor(t * 2) + row * 3.1 + col * 7.7 + ri * 13;
+                    if (hash01(seed) < 0.44) continue;
+                    const pick = hash01(seed * 1.7);
+                    ctx.fillStyle = pick > 0.93 ? '#fbbf24' : pick > 0.86 ? '#f87171' : '#34d399';
+                    ctx.fillRect(r.x + 10 + col * 7, yy + r.hh * 0.022, 3.5, 2.5);
+                }
+            }
+        });
+
+        const glow = ctx.createLinearGradient(w * 0.28, 0, w * 0.64, 0);
+        glow.addColorStop(0, 'rgba(56,189,248,0)');
+        glow.addColorStop(0.5, 'rgba(56,189,248,0.10)');
+        glow.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(w * 0.28, h * 0.26, w * 0.36, h * 0.58);
+
+        ctx.fillStyle = '#0b1620';
+        ctx.fillRect(w * 0.04, h * 0.70, w * 0.22, h * 0.04);
+        ctx.fillRect(w * 0.06, h * 0.74, w * 0.015, h * 0.16);
+        ctx.fillRect(w * 0.22, h * 0.74, w * 0.015, h * 0.16);
+
+        ctx.fillStyle = '#071018';
+        ctx.fillRect(w * 0.07, h * 0.58, w * 0.15, h * 0.12);
+        ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+        ctx.strokeRect(w * 0.07, h * 0.58, w * 0.15, h * 0.12);
+        const screenGlow = ctx.createLinearGradient(0, h * 0.59, 0, h * 0.69);
+        screenGlow.addColorStop(0, 'rgba(56,189,248,0.28)');
+        screenGlow.addColorStop(1, 'rgba(56,189,248,0.06)');
+        ctx.fillStyle = screenGlow;
+        ctx.fillRect(w * 0.074, h * 0.585, w * 0.142, h * 0.108);
+
+        ctx.fillStyle = '#0b1620';
+        ctx.fillRect(w * 0.84, h * 0.44, w * 0.10, h * 0.38);
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.strokeRect(w * 0.84, h * 0.44, w * 0.10, h * 0.38);
+        for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = 'rgba(255,255,255,0.04)';
+            ctx.fillRect(w * 0.845, h * (0.48 + i * 0.05), w * 0.09, 2);
+        }
+
+        [0.28, 0.72].forEach((fx) => {
+            const lx = w * fx;
+            const ly = h * 0.08;
+            const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, w * 0.17);
+            lg.addColorStop(0, 'rgba(147,197,253,0.12)');
+            lg.addColorStop(1, 'rgba(147,197,253,0)');
+            ctx.fillStyle = lg;
+            ctx.fillRect(lx - w * 0.17, 0, w * 0.34, h * 0.20);
+            ctx.fillStyle = 'rgba(226,240,255,0.72)';
+            ctx.fillRect(lx - w * 0.06, h * 0.075, w * 0.12, 2.5);
+        });
+    }
+
+    function drawCameraScene(ctx, camId, w, h, t) {
+        const scene = CAMERAS[camId] ? CAMERAS[camId].scene : 'hallway';
+        if (scene === 'parking') drawParking(ctx, w, h, t);
+        else if (scene === 'gate') drawGate(ctx, w, h, t);
+        else if (scene === 'server') drawServer(ctx, w, h, t);
+        else drawHallway(ctx, w, h, t);
+    }
+
+    function drawPreview() {
+        if (!viewW || !viewH) return;
+        const active = getActivePeriod(state.currentSec);
+        const sceneTime = active ? active.startSec : state.currentSec;
+        pctx.clearRect(0, 0, viewW, viewH);
+        drawCameraScene(pctx, state.cameraId, viewW, viewH, sceneTime);
+    }
+
+    /* ============================================================
+       Main loop
+       ============================================================ */
+    function loop(timestamp) {
+        if (!state.lastFrameTs) state.lastFrameTs = timestamp;
+        const dt = Math.min((timestamp - state.lastFrameTs) / 1000, 0.25);
+        state.lastFrameTs = timestamp;
+
+        if (state.playing) {
+            state.currentSec += dt * state.speed;
+            if (state.currentSec >= DAY) state.currentSec -= DAY;
+        }
+
+        updatePlaybackUI();
+        drawPreview();
+        requestAnimationFrame(loop);
+    }
+
+    /* ============================================================
+       Init
+       ============================================================ */
+    function init() {
+        resizePreview();
+        renderAll();
+        playBtn.classList.toggle('is-playing', state.playing);
+        playBtn.setAttribute('aria-label', state.playing ? 'หยุดชั่วคราว' : 'เล่น');
+        speedSelect.value = String(state.speed);
+        requestAnimationFrame(loop);
+    }
+
+    init();
+})();
+</script>
+</body>
+</html>
